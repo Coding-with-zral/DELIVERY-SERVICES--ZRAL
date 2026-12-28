@@ -1,0 +1,456 @@
+{
+  "entities": {
+    "Order": {
+      "title": "Order",
+      "description": "Full delivery order record containing customer contact info (PII restricted to owner and admin).",
+      "type": "object",
+      "properties": {
+        "orderCode": {
+          "type": "string",
+          "pattern": "^BX-[A-Z0-9]{4,8}$",
+          "maxLength": 11,
+          "description": "Short customer-facing tracking code."
+        },
+        "ownerId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128,
+          "description": "Firebase Auth UID of the customer who placed the order."
+        },
+        "customerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "phone": {
+          "type": "string",
+          "pattern": "^[+0-9\\s\\-]{7,20}$",
+          "maxLength": 20
+        },
+        "location": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 200
+        },
+        "itemSummary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "tier": {
+          "type": "string",
+          "enum": ["standard", "express", "bulk"]
+        },
+        "subtotal": {
+          "type": "number"
+        },
+        "deliveryFee": {
+          "type": "number"
+        },
+        "total": {
+          "type": "number"
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["mpesa", "cod", "whatsapp"]
+        },
+        "paymentStatus": {
+          "type": "string",
+          "enum": ["unpaid", "pending", "paid"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "confirmed", "picked", "on the way", "delivered", "cancelled"]
+        },
+        "riderId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "riderName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "orderCode",
+        "ownerId",
+        "customerName",
+        "phone",
+        "location",
+        "itemSummary",
+        "tier",
+        "subtotal",
+        "deliveryFee",
+        "total",
+        "paymentMethod",
+        "paymentStatus",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PublicTracking": {
+      "title": "PublicTracking",
+      "description": "PII-free delivery status and coordinates looked up by exact orderCode.",
+      "type": "object",
+      "properties": {
+        "orderCode": {
+          "type": "string",
+          "pattern": "^BX-[A-Z0-9]{4,8}$",
+          "maxLength": 11
+        },
+        "orderRefId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "confirmed", "picked", "on the way", "delivered", "cancelled"]
+        },
+        "tier": {
+          "type": "string",
+          "enum": ["standard", "express", "bulk"]
+        },
+        "destinationArea": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "itemSummary": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "riderId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "riderName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "etaMinutes": {
+          "type": "number"
+        },
+        "lat": {
+          "type": "number"
+        },
+        "lng": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "orderCode",
+        "orderRefId",
+        "status",
+        "tier",
+        "destinationArea",
+        "itemSummary",
+        "etaMinutes",
+        "lat",
+        "lng",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Rider": {
+      "title": "Rider",
+      "description": "Dispatch roster record for boda riders (admin-only).",
+      "type": "object",
+      "properties": {
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "zone": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "status": {
+          "type": "string",
+          "enum": ["available", "busy", "offline"]
+        },
+        "vehiclePlate": {
+          "type": "string",
+          "maxLength": 30
+        },
+        "lat": {
+          "type": "number"
+        },
+        "lng": {
+          "type": "number"
+        },
+        "activeOrderCount": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "displayName",
+        "zone",
+        "status",
+        "vehiclePlate",
+        "lat",
+        "lng",
+        "activeOrderCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "RiderLocation": {
+      "title": "RiderLocation",
+      "description": "Shared live rider coordinates (non-PII) readable by document ID.",
+      "type": "object",
+      "properties": {
+        "lat": {
+          "type": "number"
+        },
+        "lng": {
+          "type": "number"
+        },
+        "riderName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "zone": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["lat", "lng", "riderName", "zone", "updatedAt"]
+    },
+    "Vendor": {
+      "title": "Vendor",
+      "description": "Local Baraton partner shop or restaurant.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "category": {
+          "type": "string",
+          "enum": ["food", "groceries", "pharmacy", "stationery", "errands"]
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "prepTimeMinutes": {
+          "type": "number"
+        },
+        "deliveryFee": {
+          "type": "number"
+        },
+        "imageUrl": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "isOpen": {
+          "type": "boolean"
+        },
+        "published": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "name",
+        "category",
+        "description",
+        "prepTimeMinutes",
+        "deliveryFee",
+        "isOpen",
+        "published",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CatalogItem": {
+      "title": "CatalogItem",
+      "description": "Menu or store item belonging to a partner vendor.",
+      "type": "object",
+      "properties": {
+        "vendorId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "vendorName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "category": {
+          "type": "string",
+          "enum": ["food", "groceries", "pharmacy", "stationery", "errands"]
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "price": {
+          "type": "number"
+        },
+        "unit": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "imageUrl": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "available": {
+          "type": "boolean"
+        },
+        "published": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "vendorId",
+        "vendorName",
+        "name",
+        "category",
+        "price",
+        "unit",
+        "available",
+        "published",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private customer profile storing preferred hostel and phone (no role field).",
+      "type": "object",
+      "properties": {
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "phone": {
+          "type": "string",
+          "pattern": "^[+0-9\\s\\-]{7,20}$",
+          "maxLength": 20
+        },
+        "defaultHostel": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["displayName", "createdAt", "updatedAt"]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Trusted admin allowlist entry keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["email", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Customer orders with PII restricted to owning user and admins."
+    },
+    "/public_tracking/{orderCode}": {
+      "schema": { "$ref": "#/entities/PublicTracking" },
+      "description": "PII-free delivery status and rider coordinates accessible by exact order code."
+    },
+    "/riders/{riderId}": {
+      "schema": { "$ref": "#/entities/Rider" },
+      "description": "Admin-managed boda rider roster."
+    },
+    "/rider_locations/{locationId}": {
+      "schema": { "$ref": "#/entities/RiderLocation" },
+      "description": "Shared live rider coordinates readable by document ID (no list)."
+    },
+    "/vendors/{vendorId}": {
+      "schema": { "$ref": "#/entities/Vendor" },
+      "description": "Public partner shop and restaurant catalog."
+    },
+    "/catalog_items/{itemId}": {
+      "schema": { "$ref": "#/entities/CatalogItem" },
+      "description": "Public shop menu and essentials items referencing vendors."
+    },
+    "/users/{uid}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private customer profile (strictly owner or admin)."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Admin role registry (bootstrapped admin email verified)."
+    }
+  }
+}

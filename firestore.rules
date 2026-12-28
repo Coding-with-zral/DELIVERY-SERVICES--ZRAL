@@ -1,0 +1,393 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default-deny global safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        request.auth.token.email == 'kipkoechkev6@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidOptionalString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isValidNumberRange(val, minVal, maxVal) {
+      return (val is int || val is float) && val >= minVal && val <= maxVal;
+    }
+
+    function isValidLat(val) {
+      return isValidNumberRange(val, -90, 90);
+    }
+
+    function isValidLng(val) {
+      return isValidNumberRange(val, -180, 180);
+    }
+
+    // --- Entity Validation Blueprints ---
+    function isValidOrderStatus(status) {
+      return status in ['pending', 'confirmed', 'picked', 'on the way', 'delivered', 'cancelled'];
+    }
+
+    function isValidOrderTier(tier) {
+      return tier in ['standard', 'express', 'bulk'];
+    }
+
+    function isValidCategory(category) {
+      return category in ['food', 'groceries', 'pharmacy', 'stationery', 'errands'];
+    }
+
+    function isValidOrder(data) {
+      return data.keys().hasAll([
+          'orderCode', 'ownerId', 'customerName', 'phone', 'location',
+          'itemSummary', 'tier', 'subtotal', 'deliveryFee', 'total',
+          'paymentMethod', 'paymentStatus', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'orderCode', 'ownerId', 'customerName', 'phone', 'location',
+          'itemSummary', 'notes', 'tier', 'subtotal', 'deliveryFee', 'total',
+          'paymentMethod', 'paymentStatus', 'status', 'riderId', 'riderName',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.orderCode is string && data.orderCode.size() <= 11 && data.orderCode.matches('^BX-[A-Z0-9]{4,8}$') &&
+        isValidId(data.ownerId) &&
+        isValidString(data.customerName, 1, 100) &&
+        data.phone is string && data.phone.size() <= 20 && data.phone.matches('^[+0-9\\s\\-]{7,20}$') &&
+        isValidString(data.location, 2, 200) &&
+        isValidString(data.itemSummary, 1, 500) &&
+        isValidOptionalString(data, 'notes', 300) &&
+        isValidOptionalString(data, 'riderId', 128) &&
+        isValidOptionalString(data, 'riderName', 100) &&
+        isValidOrderTier(data.tier) &&
+        isValidNumberRange(data.subtotal, 0, 1000000) &&
+        isValidNumberRange(data.deliveryFee, 0, 100000) &&
+        isValidNumberRange(data.total, 0, 1100000) &&
+        data.paymentMethod in ['mpesa', 'cod', 'whatsapp'] &&
+        data.paymentStatus in ['unpaid', 'pending', 'paid'] &&
+        isValidOrderStatus(data.status) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPublicTracking(data) {
+      return data.keys().hasAll([
+          'orderCode', 'orderRefId', 'status', 'tier', 'destinationArea',
+          'itemSummary', 'etaMinutes', 'lat', 'lng', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'orderCode', 'orderRefId', 'status', 'tier', 'destinationArea',
+          'itemSummary', 'riderId', 'riderName', 'etaMinutes', 'lat', 'lng',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.orderCode is string && data.orderCode.size() <= 11 && data.orderCode.matches('^BX-[A-Z0-9]{4,8}$') &&
+        isValidId(data.orderRefId) &&
+        isValidOrderStatus(data.status) &&
+        isValidOrderTier(data.tier) &&
+        isValidString(data.destinationArea, 1, 120) &&
+        isValidString(data.itemSummary, 1, 500) &&
+        isValidOptionalString(data, 'riderId', 128) &&
+        isValidOptionalString(data, 'riderName', 100) &&
+        isValidNumberRange(data.etaMinutes, 1, 240) &&
+        isValidLat(data.lat) &&
+        isValidLng(data.lng) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidRider(data) {
+      return data.keys().hasAll([
+          'displayName', 'zone', 'status', 'vehiclePlate',
+          'lat', 'lng', 'activeOrderCount', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'displayName', 'zone', 'status', 'vehiclePlate',
+          'lat', 'lng', 'activeOrderCount', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidString(data.displayName, 1, 100) &&
+        isValidString(data.zone, 1, 100) &&
+        data.status in ['available', 'busy', 'offline'] &&
+        isValidString(data.vehiclePlate, 1, 30) &&
+        isValidLat(data.lat) &&
+        isValidLng(data.lng) &&
+        isValidNumberRange(data.activeOrderCount, 0, 50) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidRiderLocation(data) {
+      return data.keys().hasAll(['lat', 'lng', 'riderName', 'zone', 'updatedAt']) &&
+        data.keys().hasOnly(['lat', 'lng', 'riderName', 'zone', 'updatedAt']) &&
+        isValidLat(data.lat) &&
+        isValidLng(data.lng) &&
+        isValidString(data.riderName, 1, 100) &&
+        isValidString(data.zone, 1, 100) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidVendor(data) {
+      return data.keys().hasAll([
+          'name', 'category', 'description', 'prepTimeMinutes',
+          'deliveryFee', 'isOpen', 'published', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'name', 'category', 'description', 'prepTimeMinutes',
+          'deliveryFee', 'imageUrl', 'isOpen', 'published', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidString(data.name, 1, 100) &&
+        isValidCategory(data.category) &&
+        isValidString(data.description, 1, 300) &&
+        isValidNumberRange(data.prepTimeMinutes, 1, 180) &&
+        isValidNumberRange(data.deliveryFee, 0, 50000) &&
+        isValidOptionalString(data, 'imageUrl', 300) &&
+        data.isOpen is bool &&
+        data.published is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCatalogItem(data) {
+      return data.keys().hasAll([
+          'vendorId', 'vendorName', 'name', 'category', 'price',
+          'unit', 'available', 'published', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'vendorId', 'vendorName', 'name', 'category', 'description',
+          'price', 'unit', 'imageUrl', 'available', 'published', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.vendorId) &&
+        isValidString(data.vendorName, 1, 100) &&
+        isValidString(data.name, 1, 100) &&
+        isValidCategory(data.category) &&
+        isValidOptionalString(data, 'description', 300) &&
+        isValidNumberRange(data.price, 0, 500000) &&
+        isValidString(data.unit, 1, 40) &&
+        isValidOptionalString(data, 'imageUrl', 300) &&
+        data.available is bool &&
+        data.published is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['displayName', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['displayName', 'phone', 'defaultHostel', 'createdAt', 'updatedAt']) &&
+        isValidString(data.displayName, 1, 100) &&
+        (!('phone' in data) || (data.phone is string && data.phone.size() <= 20 && data.phone.matches('^[+0-9\\s\\-]{7,20}$'))) &&
+        isValidOptionalString(data, 'defaultHostel', 120) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAdminRecord(data) {
+      return data.keys().hasAll(['email', 'createdAt']) &&
+        data.keys().hasOnly(['email', 'createdAt']) &&
+        isValidString(data.email, 3, 200) &&
+        data.createdAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    // Orders (PII isolated to owner & admin)
+    match /orders/{orderId} {
+      allow get: if isValidId(orderId) && isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.ownerId == request.auth.uid || isAdmin());
+      allow create: if isVerified() &&
+        isValidId(orderId) &&
+        isValidOrder(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().status == 'pending' &&
+        incoming().paymentStatus in ['unpaid', 'pending'] &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        getAfter(/databases/$(database)/documents/public_tracking/$(incoming().orderCode)).data.orderRefId == orderId;
+      allow update: if isVerified() &&
+        isValidId(orderId) &&
+        isValidOrder(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().orderCode == existing().orderCode &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'paymentStatus', 'riderId', 'riderName', 'notes', 'updatedAt'])) ||
+          (
+            existing().ownerId == request.auth.uid &&
+            existing().status == 'pending' &&
+            incoming().status == 'cancelled' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(orderId) && isAdmin();
+    }
+
+    // Public Tracking (non-PII, exact-code lookup only, no list)
+    match /public_tracking/{orderCode} {
+      allow get: if isValidId(orderCode);
+      allow list: if false;
+      allow create: if isVerified() &&
+        isValidId(orderCode) &&
+        isValidPublicTracking(incoming()) &&
+        incoming().orderCode == orderCode &&
+        incoming().status == 'pending' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        getAfter(/databases/$(database)/documents/orders/$(incoming().orderRefId)).data.ownerId == request.auth.uid &&
+        getAfter(/databases/$(database)/documents/orders/$(incoming().orderRefId)).data.orderCode == orderCode;
+      allow update: if isVerified() &&
+        isValidId(orderCode) &&
+        isValidPublicTracking(incoming()) &&
+        incoming().orderCode == existing().orderCode &&
+        incoming().orderRefId == existing().orderRefId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'riderId', 'riderName', 'etaMinutes', 'lat', 'lng', 'updatedAt'])) ||
+          (
+            existing().status == 'pending' &&
+            incoming().status == 'cancelled' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']) &&
+            get(/databases/$(database)/documents/orders/$(existing().orderRefId)).data.ownerId == request.auth.uid
+          )
+        );
+      allow delete: if isValidId(orderCode) && isAdmin();
+    }
+
+    // Riders (admin-only operational roster)
+    match /riders/{riderId} {
+      allow get: if isValidId(riderId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isAdmin() &&
+        isValidId(riderId) &&
+        isValidRider(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() &&
+        isValidId(riderId) &&
+        isValidRider(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'zone', 'status', 'vehiclePlate', 'lat', 'lng', 'activeOrderCount', 'updatedAt']);
+      allow delete: if isValidId(riderId) && isAdmin();
+    }
+
+    // Shared Live Rider Location (non-PII single document lookup)
+    match /rider_locations/{locationId} {
+      allow get: if isValidId(locationId);
+      allow list: if false;
+      allow create: if isAdmin() &&
+        isValidId(locationId) &&
+        isValidRiderLocation(incoming()) &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() &&
+        isValidId(locationId) &&
+        isValidRiderLocation(incoming()) &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['lat', 'lng', 'riderName', 'zone', 'updatedAt']);
+      allow delete: if isValidId(locationId) && isAdmin();
+    }
+
+    // Vendors (public catalog when published)
+    match /vendors/{vendorId} {
+      allow get: if isValidId(vendorId) && (isAdmin() || (resource != null && existing().published == true));
+      allow list: if resource.data.published == true || isAdmin();
+      allow create: if isAdmin() &&
+        isValidId(vendorId) &&
+        isValidVendor(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() &&
+        isValidId(vendorId) &&
+        isValidVendor(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['name', 'category', 'description', 'prepTimeMinutes', 'deliveryFee', 'imageUrl', 'isOpen', 'published', 'updatedAt']);
+      allow delete: if isValidId(vendorId) && isAdmin();
+    }
+
+    // Catalog Items (public catalog when published, references existing vendor)
+    match /catalog_items/{itemId} {
+      allow get: if isValidId(itemId) && (isAdmin() || (resource != null && existing().published == true));
+      allow list: if resource.data.published == true || isAdmin();
+      allow create: if isAdmin() &&
+        isValidId(itemId) &&
+        isValidCatalogItem(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        existsAfter(/databases/$(database)/documents/vendors/$(incoming().vendorId));
+      allow update: if isAdmin() &&
+        isValidId(itemId) &&
+        isValidCatalogItem(incoming()) &&
+        incoming().vendorId == existing().vendorId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['vendorName', 'name', 'category', 'description', 'price', 'unit', 'imageUrl', 'available', 'published', 'updatedAt']);
+      allow delete: if isValidId(itemId) && isAdmin();
+    }
+
+    // Private User Profiles (owner or admin only, no role fields)
+    match /users/{uid} {
+      allow get: if isValidId(uid) && (isOwner(uid) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isVerified() &&
+        isValidId(uid) &&
+        isOwner(uid) &&
+        isValidUserProfile(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerified() &&
+        isValidId(uid) &&
+        isValidUserProfile(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        isOwner(uid) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'phone', 'defaultHostel', 'updatedAt']);
+      allow delete: if isValidId(uid) && isAdmin();
+    }
+
+    // Admin Role Registry
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && (isOwner(uid) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(uid) && isAdmin() &&
+        isValidAdminRecord(incoming()) &&
+        incoming().createdAt == request.time;
+      allow update: if isValidId(uid) && isAdmin() &&
+        isValidAdminRecord(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['email']);
+      allow delete: if isValidId(uid) && isAdmin();
+    }
+  }
+}

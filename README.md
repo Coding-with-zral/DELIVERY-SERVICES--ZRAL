@@ -87,8 +87,8 @@ MPESA_CONSUMER_SECRET=your_secret
 
 ## Public Vercel test preview
 
-Deploy the repository root using Other framework, install `npm ci --prefix frontend`, build `npm run build --prefix frontend`, output `frontend/dist`. The root Vercel configuration specifies all commands, clean URLs and restrictive security headers.
+Deploy the repository root using Other framework, install `npm ci --prefix frontend --workspaces=false`, build `npm run build --prefix frontend --workspaces=false`, output `frontend/dist`. The root Vercel configuration specifies all commands, clean URLs and restrictive security headers.
 
 This release is intentionally a **sample-only public preview**. It contains the delivery UI and fictional order workflows; no backend, admin authentication, live rider GPS, real orders, or payment integration is deployed. No personal information can be submitted. All state is held in the browser, and the connection policy forbids outgoing requests. No environment variables are needed. Do not reuse historical secrets: rotate/revoke any real credentials formerly tracked by Git and keep replacement credentials out of source control.
 
-Local verification: `cd frontend && npm ci && npm run build && npm test`.
+Local verification: `cd frontend && npm ci --workspaces=false && npm run build --workspaces=false && npm test --workspaces=false`.

@@ -1,0 +1,22 @@
+// Intentionally does not import Firebase, connect to any service, or retain accounts.
+export const db = null;
+export const auth = null;
+export const isAdminUser = () => false;
+export const onAuthStateChanged = (_, cb) => { cb(null); return () => {}; };
+export const signInWithGoogle = async () => { throw new Error('Sign-in disabled for this preview'); };
+export const signOutUser = async () => {};
+export const collection = (...args) => args;
+export const doc = (...args) => args;
+export const query = (...args) => args;
+export const where = (...args) => args;
+export const limit = (x) => x;
+export const getDocs = async () => ({empty:true,docs:[]});
+export const getDoc = async () => ({exists:()=>false});
+export const onSnapshot = () => () => {};
+const disabled = async () => { throw new Error('Cloud writes disabled for this preview'); };
+export const setDoc = disabled;
+export const updateDoc = disabled;
+export const writeBatch = () => ({set:()=>{},update:()=>{},commit:disabled});
+export const serverTimestamp = () => new Date();
+export const OperationType = {LIST:'list',WRITE:'write',UPDATE:'update'};
+export const handleFirestoreError = () => {};
