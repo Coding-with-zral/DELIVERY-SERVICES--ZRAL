@@ -1,13 +1,1 @@
-body {
-  margin: 0;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
-    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
-    sans-serif;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-}
-
-code {
-  font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
-    monospace;
-}
+*{box-sizing:border-box}body{margin:0;font:16px/1.6 system-ui,sans-serif;background:#f1f5f2;color:#123026}header{background:#14532d;color:white;display:flex;align-items:center;justify-content:space-between;padding:1rem 5%;gap:1rem;flex-wrap:wrap}header a{color:white;font-weight:bold;text-decoration:none}nav,.actions{display:flex;gap:.75rem;flex-wrap:wrap}aside{padding:.75rem 5%;background:#fef3c7;color:#78350f}main{max-width:850px;margin:2rem auto;padding:0 1rem}.card{background:white;padding:clamp(1.25rem,4vw,3rem);border-radius:1.2rem;box-shadow:0 8px 25px #14532d14}.hero{text-align:center}.hero .actions{justify-content:center}.eyebrow{text-transform:uppercase;letter-spacing:.12em;font-size:.75rem}h1{line-height:1.1;font-size:clamp(2rem,5vw,3rem)}button,.button{display:inline-block;border:none;font:inherit;text-decoration:none;color:white;background:#166534;padding:.7rem 1.1rem;border-radius:.5rem;cursor:pointer}.secondary{background:#1e40af}.outline{background:white;color:#14532d;border:1px solid #14532d}button:disabled{background:#ccc;color:#555;cursor:default}label{display:block;margin:1rem 0}select{display:block;padding:.6rem;margin-top:.3rem;border:1px solid #aaa;border-radius:.3rem;width:100%;font:inherit}.notice,.order{padding:1rem;margin-top:1rem;background:#e7f4eb;border-radius:.6rem}li{margin:.8rem 0;color:#64748b}.done{color:#166534;font-weight:700}footer{text-align:center;padding:1rem;color:#395247}a:focus-visible,button:focus-visible,select:focus-visible{outline:3px solid #f59e0b;outline-offset:3px}
